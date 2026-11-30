@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2466">
+<meta name="description" content="Escucha tus libros EPUB leídos en voz alta en español">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lector EPUB en voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a calm reading tool
+   IDEA an open book page with a radio-style transport bar under it
+   PICTURE the page itself, with the sentence being spoken marked like a highlighter
+   COLOUR white page / ink, deep indigo player band, tomato play button, soft marker
+   TYPE Literata for the book, Figtree for the controls
+   LAYOUT laptop: chapters column left, page centre, player fixed at bottom; phone: page full width, chapters in a drawer, player bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#18191d,#ebe8e2);--mute:light-dark(#5d6070,#a3a6b4);--line:light-dark(#e4e4ea,#2a2d36);--side:light-dark(#f4f4f8,#171a20);--deep:light-dark(#1b2466,#0d1340);--acc:#e2452c;--mark:light-dark(#ffe58a,#5a4a10);--now:light-dark(#fff3c4,#2b2716)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,16px,env(safe-area-inset-right,0px)) 12px max(4vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em;flex:1}
+.top h1 small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.main{background:var(--deep);color:#fff;border-color:var(--deep)}
+.wrap{flex:1;display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
+.side{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:16px}
+.side h2{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 8px}
+.side h2:first-child{margin-top:0}
+.ch{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;font-size:15px;line-height:1.3}
+.ch:hover{background:var(--line)}
+.ch.on{background:var(--deep);color:#fff}
+.bk{display:flex;gap:6px;align-items:center}
+.bk .ch{flex:1}
+.del{border:0;background:none;color:var(--mute);padding:6px 10px;border-radius:8px;min-height:36px}
+.del:hover{color:var(--acc)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mute);font-size:14px;margin-top:8px}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+.page{overflow:auto;padding:clamp(20px,4vw,56px) max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px))}
+.text{max-width:40em;margin:0 auto;font-family:Literata,Georgia,serif;font-size:var(--fs,19px);line-height:1.7}
+.text h3{font-size:1.5em;line-height:1.15;letter-spacing:-.02em;margin:0 0 .8em;font-weight:600}
+.text p{margin:0 0 1em}
+.text .hd{font-weight:600;font-size:1.15em}
+.s{border-radius:4px;cursor:pointer;transition:background .2s}
+.s:hover{background:var(--now)}
+.s.cur{background:var(--mark);box-shadow:0 0 0 3px var(--mark)}
+.note{max-width:40em;margin:0 auto 20px;font-size:14px;color:var(--mute);background:var(--side);border-radius:10px;padding:10px 14px}
+.player{background:var(--deep);color:#fff;padding:10px max(4vw,16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px))}
+.prog{height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin-bottom:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);width:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tr{display:flex;align-items:center;gap:6px}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+.ib:hover{background:rgba(255,255,255,.22)}
+.ib svg{width:20px;height:20px;fill:currentColor}
+.play{width:58px;height:58px;background:var(--acc)}
+.play:hover{background:#f05a40}
+.play svg{width:26px;height:26px}
+.where{flex:1;font-size:14px;line-height:1.3;min-width:140px}
+.where b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
+.opts label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.opts select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:8px;font-size:15px;max-width:230px}
+.opts select option{color:#111;background:#fff}
+input[type=range]{accent-color:var(--acc);width:110px}
+.tog{display:none}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 20% 0 0;z-index:5;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 0 100vmax rgba(0,0,0,0);padding-top:calc(16px + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.tog{display:inline-block}.opts{width:100%;justify-content:space-between}.opts select{max-width:160px}input[type=range]{width:90px}.where{order:-1;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="btn tog" id="tog" aria-label="Capítulos y biblioteca">☰ Capítulos</button>
+  <h1 id="ttl">Lector EPUB<small id="aut">Escucha tus libros en español</small></h1>
+  <label class="btn main" for="file">Abrir EPUB</label>
+  <input type="file" id="file" accept=".epub,application/epub+zip" hidden>
+</header>
+
+<div class="wrap">
+  <aside class="side" id="side">
+    <h2>Capítulos</h2>
+    <div id="chs"></div>
+    <h2>Biblioteca</h2>
+    <div id="lib"></div>
+    <div class="drop" id="drop">Arrastra aquí un archivo .epub<br>o pulsa «Abrir EPUB»</div>
+    <h2>Lectura</h2>
+    <div class="opts" style="color:var(--ink)">
+      <label>Tamaño <input type="range" id="fs" min="15" max="28" value="19"></label>
+      <label><input type="checkbox" id="follow" checked> Seguir la voz</label>
+    </div>
+  </aside>
+  <main class="page" id="page">
+    <div class="note" id="note" hidden></div>
+    <article class="text" id="text"></article>
+  </main>
+</div>
+
+<footer class="player">
+  <div class="prog"><i id="bar"></i></div>
+  <div class="row">
+    <div class="tr">
+      <button class="ib" id="pch" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ib" id="ps" aria-label="Frase anterior"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
+      <button class="ib play" id="pp" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4v16l13-8z"/></svg></button>
+      <button class="ib" id="ns" aria-label="Frase siguiente"><svg viewBox="0 0 24 24"><path d="M12 5v14l10-7zM2 5v14l10-7z"/></svg></button>
+      <button class="ib" id="nch" aria-label="Capítulo siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="where"><b id="cht">—</b><span id="pos">—</span></div>
+    <div class="opts">
+      <label>Voz <select id="voice"></select></label>
+      <label>Velocidad <input type="range" id="rate" min="0.6" max="2" step="0.05" value="1"> <span id="rv">1,0×</span></label>
+      <label>Apagar <select id="timer"><option value="0">No</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="cap">Fin del capítulo</option></select></label>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const synth=window.speechSynthesis;
+
+/* ---------- ZIP + EPUB ---------- */
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();
+  let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('No es un archivo EPUB válido');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let i=0;i<n;i++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lh=dv.getUint32(p+42,true);
+    files[td.decode(u8.subarray(p+46,p+46+nl))]={m,cs,lh};p+=46+nl+el+cl}
+  return {has:k=>k in files,async text(k){const f=files[k];if(!f)return null;const s=f.lh+30+dv.getUint16(f.lh+26,true)+dv.getUint16(f.lh+28,true);let b=u8.slice(s,s+f.cs);
+    if(f.m===8)b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return td.decode(b)}};
+}
+const dec=s=>{try{return decodeURIComponent(s)}catch(e){return s}};
+function res(base,href){const parts=(base.slice(0,base.lastIndexOf('/')+1)+dec(href.split('#')[0])).split('/'),o=[];for(const x of parts){if(x==='..')o.pop();else if(x&&x!=='.')o.push(x)}return o.join('/')}
+function xml(t,type){let d=new DOMParser().parseFromString(t,type||'application/xhtml+xml');if(d.getElementsByTagName('parsererror').length)d=new DOMParser().parseFromString(t,'text/html');return d}
+const tags=(d,n)=>[...d.getElementsByTagNameNS('*',n)];
+function split(t){
+  let a=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('es',{granularity:'sentence'}).segment(t)].map(x=>x.segment.trim()):(t.match(/[^.!?…]+[.!?…»"”')\]]*\s*/g)||[t]).map(x=>x.trim());
+  const out=[];for(const s of a.filter(Boolean)){if(s.length<=260){out.push(s);continue}let cur='';for(const w of s.split(/(?<=[,;:])\s+/)){if(cur&&(cur+' '+w).length>220){out.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)out.push(cur)}
+  return out;
+}
+const BLK='p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,dt,dd,div,td,figcaption';
+function paras(doc){
+  const body=doc.body||doc.documentElement;body.querySelectorAll('script,style,rt').forEach(x=>x.remove());body.querySelectorAll('br').forEach(x=>x.replaceWith(' '));
+  const els=[...body.querySelectorAll(BLK)].filter(el=>!el.querySelector(BLK));const out=[];
+  for(const el of (els.length?els:[body])){const t=el.textContent.replace(/\s+/g,' ').trim();if(t)out.push({t,h:/^h\d$/i.test(el.localName)})}
+  return out;
+}
+async function parseEpub(buf){
+  const z=await unzip(buf);
+  const cont=xml(await z.text('META-INF/container.xml'),'application/xml');
+  const opfPath=tags(cont,'rootfile')[0].getAttribute('full-path');
+  const opf=xml(await z.text(opfPath),'application/xml');
+  const meta=n=>(tags(opf,n)[0]||{}).textContent?.trim()||'';
+  const man={};let navHref=null,ncxHref=null;
+  for(const it of tags(opf,'item')){const h=res(opfPath,it.getAttribute('href'));man[it.getAttribute('id')]=h;
+    if((it.getAttribute('properties')||'').includes('nav'))navHref=h;if(it.getAttribute('media-type')==='application/x-dtbncx+xml')ncxHref=h}
+  const toc={};
+  if(navHref&&z.has(navHref)){const d=xml(await z.text(navHref));const nav=[...d.getElementsByTagName('nav')].find(n=>/toc/.test(n.getAttribute('epub:type')||n.getAttribute('type')||''))||d.getElementsByTagName('nav')[0];
+    if(nav)for(const a of nav.getElementsByTagName('a')){const k=res(navHref,a.getAttribute('href')||'');if(!toc[k])toc[k]=a.textContent.replace(/\s+/g,' ').trim()}}
+  if(ncxHref&&z.has(ncxHref)){const d=xml(await z.text(ncxHref),'application/xml');for(const np of tags(d,'navPoint')){const c=tags(np,'content')[0],l=tags(np,'text')[0];if(c&&l){const k=res(ncxHref,c.getAttribute('src'));if(!toc[k])toc[k]=l.textContent.trim()}}}
+  const chapters=[];
+  for(const ir of tags(opf,'itemref')){const h=man[ir.getAttribute('idref')];if(!h||!z.has(h))continue;
+    const ps=paras(xml(await z.text(h)));if(!ps.length)continue;
+    const words=ps.reduce((a,p)=>a+p.t.split(' ').length,0);if(words<4&&!toc[h])continue;
+    chapters.push({title:toc[h]||(ps.find(p=>p.h)||{}).t||'Sección '+(chapters.length+1),paras:ps})}
+  if(!chapters.length)throw new Error('El libro no tiene texto legible (¿es un EPUB solo de imágenes?)');
+  const title=meta('title')||'Libro sin título',author=meta('creator');
+  return {id:(title+'|'+author+'|'+chapters.length).slice(0,200),title,author,chapters};
+}
+
+/* ---------- Biblioteca (IndexedDB) ---------- */
+const db=new Promise(r=>{try{const q=indexedDB.open('lectorEpub',1);q.onupgradeneeded=()=>q.result.createObjectStore('libros',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+async function store(mode,fn){const d=await db;if(!d)return null;return new Promise(r=>{try{const q=fn(d.transaction('libros',mode).objectStore('libros'));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+const SAMPLE={id:'muestra',title:'Don Quijote de la Mancha (muestra)',author:'Miguel de Cervantes',chapters:[{title:'Capítulo I',paras:[
+{t:'Que trata de la condición y ejercicio del famoso hidalgo don Quijote de la Mancha',h:true},
+{t:'En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor. Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lantejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda.'},
+{t:'El resto della concluían sayo de velarte, calzas de velludo para las fiestas, con sus pantuflos de lo mesmo, y los días de entresemana se honraba con su vellorí de lo más fino. Tenía en su casa una ama que pasaba de los cuarenta, y una sobrina que no llegaba a los veinte, y un mozo de campo y plaza, que así ensillaba el rocín como tomaba la podadera.'},
+{t:'Frisaba la edad de nuestro hidalgo con los cincuenta años; era de complexión recia, seco de carnes, enjuto de rostro, gran madrugador y amigo de la caza.'}]}]};
+async function renderLib(){
+  const all=(await store('readonly',s=>s.getAll()))||[];all.sort((a,b)=>b.ts-a.ts);
+  $('#lib').innerHTML=[SAMPLE,...all].map(b=>`<div class="bk"><button class="ch${book&&book.id===b.id?' on':''}" data-b="${esc(b.id)}">${esc(b.title)}${(ls.get('pos:'+b.id)||{}).pct!=null?` <small>· ${ls.get('pos:'+b.id).pct}%</small>`:''}</button>${b.id==='muestra'?'':`<button class="del" data-del="${esc(b.id)}" aria-label="Quitar de la biblioteca">✕</button>`}</div>`).join('');
+}
+
+/* ---------- Lectura ---------- */
+let book=null,ch=0,si=0,flat=[],playing=false,token=0,timerEnd=0;
+function openBook(b,keep){
+  stop();book=b;const p=ls.get('pos:'+b.id)||{};ch=Math.min(p.ch||0,b.chapters.length-1);
+  for(const c of b.chapters)if(!c.sents)c.sents=c.paras.map(x=>split(x.t));
+  $('#ttl').firstChild.textContent=b.title;$('#aut').textContent=b.author||' ';document.title=b.title+' · Lector EPUB';
+  $('#chs').innerHTML=b.chapters.map((c,i)=>`<button class="ch" data-c="${i}">${esc(c.title)}</button>`).join('');
+  ls.set('ultimo',b.id);renderCh(p.si||0);renderLib();
+}
+function renderCh(start){
+  const c=book.chapters[ch];flat=[];let h='';
+  c.paras.forEach((p,pi)=>{h+=`<p class="${p.h?'hd':''}">`+c.sents[pi].map(s=>{flat.push(s);return `<span class="s" data-i="${flat.length-1}">${esc(s)}</span>`}).join(' ')+'</p>'});
+  $('#text').innerHTML=`<h3>${esc(c.title)}</h3>`+h;
+  document.querySelectorAll('#chs .ch').forEach((b,i)=>b.classList.toggle('on',i===ch));
+  $('#cht').textContent=c.title;si=Math.min(start||0,flat.length-1);mark(true);
+}
+function mark(jump){
+  document.querySelector('.s.cur')?.classList.remove('cur');const el=document.querySelector(`.s[data-i="${si}"]`);
+  if(el){el.classList.add('cur');if(jump||$('#follow').checked)el.scrollIntoView({block:'center',behavior:jump?'auto':'smooth'})}
+  const n=book.chapters.length,pct=Math.round(((ch+(flat.length?si/flat.length:0))/n)*100);
+  $('#bar').style.width=pct+'%';$('#pos').textContent=`Capítulo ${ch+1} de ${n} · ${pct}% del libro`;
+  ls.set('pos:'+book.id,{ch,si,pct});
+}
+/* ---------- Voz ---------- */
+let voices=[];
+function loadVoices(){
+  if(!synth){note(NOVOZ);return}
+  const all=synth.getVoices();if(!all.length)return;
+  const es=all.filter(v=>/^es/i.test(v.lang));voices=(es.length?es:all).sort((a,b)=>score(b)-score(a));
+  const saved=ls.get('voz','');
+  $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}"${v.name===saved?' selected':''}>${esc(v.name.replace(/^(Microsoft|Google)\s*/,'').replace(/ - .*$/,'').replace(/\(.*?\)/g,'').trim()||v.name)} · ${esc(v.lang)}</option>`).join('');
+  if(!es.length)note('No hay voces en español instaladas en este equipo. En Windows: Configuración › Hora e idioma › Voz › Agregar voces › Español. En Edge tienes voces naturales en español sin instalar nada.');
+}
+const score=v=>(/es[-_]ES/i.test(v.lang)?4:0)+(/natural|online|neural|premium|enhanced|mejorad/i.test(v.name)?3:0)+(/google/i.test(v.name)?1:0);
+function note(t){$('#note').textContent=t;$('#note').hidden=false}
+function speak(){
+  if(!playing)return;
+  if(timerEnd&&Date.now()>=timerEnd){stop();timerEnd=0;$('#timer').value='0';return}
+  if(si>=flat.length){
+    if($('#timer').value==='cap'){stop();$('#timer').value='0';si=flat.length-1;return}
+    if(ch>=book.chapters.length-1){stop();si=flat.length-1;mark();return}
+    ch++;renderCh(0);
+  }
+  mark();const t=++token,u=new SpeechSynthesisUtterance(flat[si]);
+  const v=voices[$('#voice').value];if(v){u.voice=v;u.lang=v.lang}else u.lang='es-ES';
+  u.rate=+$('#rate').value;
+  u.onend=()=>{if(t===token&&playing){si++;speak()}};
+  u.onerror=e=>{if(t!==token||e.error==='interrupted'||e.error==='canceled')return;si++;setTimeout(speak,50)};
+  u.onstart=()=>{started=true;clearTimeout(watch);$('#note').hidden=true};
+  window._u=u;synth.speak(u);synth.resume&&synth.resume();
+}
+let started=false,watch=0;
+const NOVOZ='No sale la voz. Sube el volumen multimedia, quita el modo silencio y comprueba que el teléfono tiene una voz en español (Ajustes › Sistema › Idiomas › Salida de texto a voz).';
+function play(){
+  if(!book)return;
+  if(!synth){note(NOVOZ);return}
+  if(!voices.length)loadVoices();
+  const busy=synth.speaking||synth.pending;if(busy)synth.cancel();
+  playing=true;icon();
+  clearTimeout(watch);watch=setTimeout(()=>{if(playing&&!started)note(NOVOZ)},4000);
+  (busy||Date.now()-cancelAt<250)?setTimeout(speak,150):speak();
+}
+let cancelAt=0;
+function stop(){playing=false;token++;if(synth){synth.cancel();cancelAt=Date.now()}clearTimeout(watch);icon()}
+function icon(){$('#ppi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('#pp').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
+function go(fn){const was=playing;stop();fn();if(was)play()}
+
+/* ---------- Eventos ---------- */
+$('#pp').onclick=()=>playing?stop():play();
+$('#ns').onclick=()=>go(()=>{si=Math.min(si+1,flat.length-1);mark(true)});
+$('#ps').onclick=()=>go(()=>{si=Math.max(si-1,0);mark(true)});
+$('#nch').onclick=()=>go(()=>{if(ch<book.chapters.length-1){ch++;renderCh(0)}});
+$('#pch').onclick=()=>go(()=>{if(si>2)si=0;else if(ch>0)ch--;renderCh(0)});
+$('#text').onclick=e=>{const s=e.target.closest('.s');if(s)go(()=>{si=+s.dataset.i;mark()})||(!playing&&play())};
+$('#chs').onclick=e=>{const b=e.target.closest('[data-c]');if(b){go(()=>{ch=+b.dataset.c;renderCh(0)});$('#side').classList.remove('open')}};
+$('#lib').onclick=async e=>{
+  const d=e.target.closest('[data-del]');if(d){if(d.dataset.sure){await store('readwrite',s=>s.delete(d.dataset.del));renderLib()}else{d.dataset.sure=1;d.textContent='¿Quitar?'}return}
+  const b=e.target.closest('[data-b]');if(!b)return;$('#side').classList.remove('open');
+  if(b.dataset.b==='muestra')return openBook(SAMPLE);const r=await store('readonly',s=>s.get(b.dataset.b));if(r)load(r.data,false);
+};
+$('#rate').oninput=()=>{$('#rv').textContent=(+$('#rate').value).toFixed(1).replace('.',',')+'×';ls.set('vel',$('#rate').value)};
+$('#rate').onchange=()=>playing&&go(()=>{});
+$('#voice').onchange=()=>{ls.set('voz',(voices[$('#voice').value]||{}).name);playing&&go(()=>{})};
+$('#timer').onchange=()=>{const v=$('#timer').value;timerEnd=+v?Date.now()+v*60000:0};
+$('#fs').oninput=()=>{document.documentElement.style.setProperty('--fs',$('#fs').value+'px');ls.set('fs',$('#fs').value)};
+$('#tog').onclick=()=>$('#side').classList.toggle('open');
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('#pp').click()}});
+async function load(buf,save){
+  try{$('#note').hidden=true;const b=await parseEpub(buf);if(save)await store('readwrite',s=>s.put({id:b.id,title:b.title,author:b.author,data:buf,ts:Date.now()}));openBook(b)}
+  catch(err){note('No he podido abrir el libro: '+err.message+(/DRM|encrypt/i.test(err.message)?'':' Si el EPUB tiene DRM (protección de la tienda), no se puede leer aquí.'))}
+}
+const take=f=>f&&f.arrayBuffer().then(b=>load(b,true));
+$('#file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+const dz=$('#drop');
+for(const t of [dz,$('#page')]){t.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});t.addEventListener('dragleave',()=>dz.classList.remove('over'));t.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');take(e.dataTransfer.files[0])})}
+
+$('#rate').value=ls.get('vel','1');$('#rate').oninput();$('#fs').value=ls.get('fs','19');$('#fs').oninput();
+if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',loadVoices):synth.onvoiceschanged=loadVoices}else loadVoices();
+(async()=>{const last=ls.get('ultimo','');const r=last&&last!=='muestra'?await store('readonly',s=>s.get(last)):null;if(r)load(r.data,false);else openBook(SAMPLE)})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__test={parseEpub,get book(){return book}};
+}
+</script>
+</body>
+</html>
