@@ -17,20 +17,32 @@
    PICTURE the page itself, with the sentence being spoken marked like a highlighter
    COLOUR white page / ink, deep indigo player band, tomato play button, soft marker
    TYPE Literata for the book, Figtree for the controls
-   LAYOUT laptop: chapters column left, page centre, player fixed at bottom; phone: page full width, chapters in a drawer, player bottom */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#18191d,#ebe8e2);--mute:light-dark(#5d6070,#a3a6b4);--line:light-dark(#e4e4ea,#2a2d36);--side:light-dark(#f4f4f8,#171a20);--deep:light-dark(#1b2466,#0d1340);--acc:#e2452c;--mark:light-dark(#ffe58a,#5a4a10);--now:light-dark(#fff3c4,#2b2716)}
+   LAYOUT laptop: chapters left, page centre, player bottom; phone: page full width, chapters in a drawer; reading mode hides everything but page and a slim player */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#18191d,#ebe8e2);--mute:light-dark(#5d6070,#a3a6b4);--line:light-dark(#e4e4ea,#2a2d36);--side:light-dark(#f4f4f8,#191c23);--deep:light-dark(#1b2466,#0d1340);--acc:#e2452c;--mark:light-dark(#ffe58a,#5a4a10);--now:light-dark(#fff3c4,#2b2716);--hit:light-dark(#ffd0c6,#6b2a1e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,16px,env(safe-area-inset-right,0px)) 12px max(4vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em;flex:1}
-.top h1 small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
-.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600}
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 10px max(4vw,16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top h1{font-size:19px;font-weight:800;margin:0 6px 0 0;letter-spacing:-.01em;flex:1;line-height:1.2;overflow:hidden}
+.top h1 span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 small{display:block;font-weight:400;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center}
 .btn:hover{border-color:var(--mute)}
 .btn.main{background:var(--deep);color:#fff;border-color:var(--deep)}
+.hb{width:44px;height:44px;flex:none;border:1px solid var(--line);background:var(--bg);border-radius:10px;display:grid;place-items:center;padding:0}
+.hb:hover,.hb.on{border-color:var(--mute);background:var(--side)}
+.hb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.find{border-bottom:1px solid var(--line);background:var(--side);padding:10px max(4vw,16px,env(safe-area-inset-right,0px)) 10px max(4vw,16px,env(safe-area-inset-left,0px))}
+.find input{width:100%;font-size:17px;padding:10px 14px;border:1px solid var(--mute);border-radius:10px;background:var(--bg)}
+.find .cnt{font-size:14px;color:var(--mute);margin:8px 2px 4px}
+.hits{max-height:45vh;overflow:auto}
+.hit{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;font-size:15px;line-height:1.4}
+.hit:hover{background:var(--bg)}
+.hit small{display:block;color:var(--mute);font-size:13px}
+.hit mark{background:var(--hit);color:inherit;border-radius:3px}
 .wrap{flex:1;display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
 .side{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:16px}
 .side h2{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 8px}
@@ -53,37 +65,62 @@ button{cursor:pointer}
 .s:hover{background:var(--now)}
 .s.cur{background:var(--mark);box-shadow:0 0 0 3px var(--mark)}
 .note{max-width:40em;margin:0 auto 20px;font-size:14px;color:var(--mute);background:var(--side);border-radius:10px;padding:10px 14px}
+.sheet{background:var(--side);border-top:1px solid var(--line);padding:16px max(4vw,16px,env(safe-area-inset-right,0px)) 16px max(4vw,16px,env(safe-area-inset-left,0px));max-height:55vh;overflow:auto}
+.sheet .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 28px;max-width:1100px}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.f .r{display:flex;align-items:center;gap:10px;font-weight:400}
+.f select{width:100%;font-size:16px;padding:10px;border:1px solid var(--mute);border-radius:10px;background:var(--bg)}
+.f input[type=range]{flex:1}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:400}
+.chk input{width:20px;height:20px;accent-color:var(--deep)}
+.tip{font-size:14px;color:var(--mute);font-weight:400;margin:0}
 .player{background:var(--deep);color:#fff;padding:10px max(4vw,16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px))}
 .prog{height:4px;background:rgba(255,255,255,.2);border-radius:2px;margin-bottom:10px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--acc);width:0}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .tr{display:flex;align-items:center;gap:6px}
-.ib{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
-.ib:hover{background:rgba(255,255,255,.22)}
+.ib{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
+.ib:hover,.ib.on{background:rgba(255,255,255,.26)}
 .ib svg{width:20px;height:20px;fill:currentColor}
+.ib.ln svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .play{width:58px;height:58px;background:var(--acc)}
 .play:hover{background:#f05a40}
 .play svg{width:26px;height:26px}
 .where{flex:1;font-size:14px;line-height:1.3;min-width:140px}
 .where b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
-.opts label{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.opts select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:8px;font-size:15px;max-width:230px}
-.opts select option{color:#111;background:#fff}
-input[type=range]{accent-color:var(--acc);width:110px}
+.spd{display:flex;align-items:center;gap:4px}
+.spd output{min-width:52px;text-align:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.spd .ib{font-size:24px;font-weight:600;line-height:1}
+input[type=range]{accent-color:var(--acc)}
 .tog{display:none}
-@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 20% 0 0;z-index:5;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 0 100vmax rgba(0,0,0,0);padding-top:calc(16px + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.tog{display:inline-block}.opts{width:100%;justify-content:space-between}.opts select{max-width:160px}input[type=range]{width:90px}.where{order:-1;flex-basis:100%}}
+.exit{display:none;position:fixed;z-index:6;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));opacity:.85}
+body.max .top,body.max .side,body.max .find{display:none}
+body.max .wrap{grid-template-columns:minmax(0,1fr)}
+body.max .exit{display:grid}
+body.max .text{max-width:46em}
+body.max .text h3{padding-right:52px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 20% 0 0;z-index:5;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 0 100vmax rgba(0,0,0,0);padding-top:calc(16px + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.tog{display:grid}.where{order:-1;flex-basis:100%}.row{gap:6px;justify-content:space-between}.hide-s{display:none}.top .btn.main{padding:9px 12px}.top h1 small{display:none}}
+@media(max-width:400px){.ib{width:40px;height:40px}.play{width:54px;height:54px}.spd output{min-width:44px}.top{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 
 <header class="top">
-  <button class="btn tog" id="tog" aria-label="Capítulos y biblioteca">☰ Capítulos</button>
-  <h1 id="ttl">Lector EPUB<small id="aut">Escucha tus libros en español</small></h1>
-  <label class="btn main" for="file">Abrir EPUB</label>
+  <button class="hb tog" id="tog" aria-label="Capítulos y biblioteca" title="Capítulos y biblioteca"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <h1 id="ttl"><span id="bt">Lector EPUB</span><small id="aut">Escucha tus libros en español</small></h1>
+  <button class="hb" id="srch" aria-label="Buscar en el libro" title="Buscar en el libro"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+  <button class="hb" id="theme" aria-label="Tema" title="Tema"><svg viewBox="0 0 24 24" id="thi"></svg></button>
+  <button class="hb" id="maxb" aria-label="Pantalla de lectura" title="Pantalla de lectura"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <label class="btn main" for="file">Abrir<span class="hide-s">&nbsp;EPUB</span></label>
   <input type="file" id="file" accept=".epub,application/epub+zip" hidden>
 </header>
+<div class="find" id="find" hidden>
+  <input type="search" id="q" placeholder="Buscar en todo el libro…" autocomplete="off" enterkeyhint="search">
+  <div class="cnt" id="cnt"></div>
+  <div class="hits" id="hits"></div>
+</div>
+<button class="ib exit" id="exit" aria-label="Salir de la pantalla de lectura" title="Salir de la pantalla de lectura" style="background:var(--deep)"><svg viewBox="0 0 24 24" style="fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 
 <div class="wrap">
   <aside class="side" id="side">
@@ -91,12 +128,7 @@ input[type=range]{accent-color:var(--acc);width:110px}
     <div id="chs"></div>
     <h2>Biblioteca</h2>
     <div id="lib"></div>
-    <div class="drop" id="drop">Arrastra aquí un archivo .epub<br>o pulsa «Abrir EPUB»</div>
-    <h2>Lectura</h2>
-    <div class="opts" style="color:var(--ink)">
-      <label>Tamaño <input type="range" id="fs" min="15" max="28" value="19"></label>
-      <label><input type="checkbox" id="follow" checked> Seguir la voz</label>
-    </div>
+    <div class="drop" id="drop">Arrastra aquí un archivo .epub<br>o pulsa «Abrir»</div>
   </aside>
   <main class="page" id="page">
     <div class="note" id="note" hidden></div>
@@ -104,22 +136,48 @@ input[type=range]{accent-color:var(--acc);width:110px}
   </main>
 </div>
 
+<section class="sheet" id="sheet" hidden aria-label="Ajustes de voz y lectura">
+  <div class="grid">
+    <div class="f">Voz
+      <select id="voice"></select>
+      <div class="r"><label class="chk"><input type="checkbox" id="allv"> Ver voces de todos los idiomas</label></div>
+      <p class="tip" id="vtip"></p>
+    </div>
+    <div class="f">Tono de la voz
+      <div class="r"><span>Grave</span><input type="range" id="pitch" min="0.5" max="1.6" step="0.05" value="1"><span>Agudo</span></div>
+      <div class="r"><button class="btn" id="test">Probar voz</button><button class="btn" id="reset">Valores normales</button></div>
+    </div>
+    <div class="f">Velocidad
+      <div class="r"><input type="range" id="rate" min="0.5" max="3" step="0.05" value="1"><b id="rv2">1,0×</b></div>
+      <div class="r" id="presets"></div>
+    </div>
+    <div class="f">Letra y lectura
+      <div class="r"><span style="font-size:14px">A</span><input type="range" id="fs" min="15" max="30" value="19"><span style="font-size:22px">A</span></div>
+      <label class="chk"><input type="checkbox" id="follow" checked> Seguir la voz por el texto</label>
+    </div>
+    <div class="f">Apagar automáticamente
+      <select id="timer"><option value="0">No</option><option value="15">Dentro de 15 min</option><option value="30">Dentro de 30 min</option><option value="60">Dentro de 1 hora</option><option value="cap">Al terminar el capítulo</option></select>
+    </div>
+  </div>
+</section>
+
 <footer class="player">
   <div class="prog"><i id="bar"></i></div>
   <div class="row">
     <div class="tr">
-      <button class="ib" id="pch" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button class="ib" id="ps" aria-label="Frase anterior"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
+      <button class="ib hide-s" id="pch" aria-label="Capítulo anterior" title="Capítulo anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ib" id="ps" aria-label="Frase anterior" title="Frase anterior"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
       <button class="ib play" id="pp" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="ppi"><path d="M7 4v16l13-8z"/></svg></button>
-      <button class="ib" id="ns" aria-label="Frase siguiente"><svg viewBox="0 0 24 24"><path d="M12 5v14l10-7zM2 5v14l10-7z"/></svg></button>
-      <button class="ib" id="nch" aria-label="Capítulo siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="ib" id="ns" aria-label="Frase siguiente" title="Frase siguiente"><svg viewBox="0 0 24 24"><path d="M12 5v14l10-7zM2 5v14l10-7z"/></svg></button>
+      <button class="ib hide-s" id="nch" aria-label="Capítulo siguiente" title="Capítulo siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     </div>
     <div class="where"><b id="cht">—</b><span id="pos">—</span></div>
-    <div class="opts">
-      <label>Voz <select id="voice"></select></label>
-      <label>Velocidad <input type="range" id="rate" min="0.6" max="2" step="0.05" value="1"> <span id="rv">1,0×</span></label>
-      <label>Apagar <select id="timer"><option value="0">No</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="cap">Fin del capítulo</option></select></label>
+    <div class="spd" aria-label="Velocidad">
+      <button class="ib" id="slow" aria-label="Más despacio" title="Más despacio">−</button>
+      <output id="rv">1,0×</output>
+      <button class="ib" id="fast" aria-label="Más deprisa" title="Más deprisa">+</button>
     </div>
+    <button class="ib ln" id="gear" aria-label="Voz y ajustes" title="Voz y ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
 </footer>
 
@@ -198,7 +256,7 @@ let book=null,ch=0,si=0,flat=[],playing=false,token=0,timerEnd=0;
 function openBook(b,keep){
   stop();book=b;const p=ls.get('pos:'+b.id)||{};ch=Math.min(p.ch||0,b.chapters.length-1);
   for(const c of b.chapters)if(!c.sents)c.sents=c.paras.map(x=>split(x.t));
-  $('#ttl').firstChild.textContent=b.title;$('#aut').textContent=b.author||' ';document.title=b.title+' · Lector EPUB';
+  $('#bt').textContent=b.title;$('#aut').textContent=b.author||' ';document.title=b.title+' · Lector EPUB';
   $('#chs').innerHTML=b.chapters.map((c,i)=>`<button class="ch" data-c="${i}">${esc(c.title)}</button>`).join('');
   ls.set('ultimo',b.id);renderCh(p.si||0);renderLib();
 }
@@ -217,16 +275,25 @@ function mark(jump){
   ls.set('pos:'+book.id,{ch,si,pct});
 }
 /* ---------- Voz ---------- */
+const REG={ES:'España',MX:'México',US:'Estados Unidos',AR:'Argentina',CO:'Colombia',CL:'Chile',PE:'Perú',VE:'Venezuela',CU:'Cuba',UY:'Uruguay',BO:'Bolivia',EC:'Ecuador',CR:'Costa Rica',DO:'Rep. Dominicana',GT:'Guatemala',HN:'Honduras',NI:'Nicaragua',PA:'Panamá',PR:'Puerto Rico',PY:'Paraguay',SV:'El Salvador',GQ:'Guinea Ecuatorial','419':'Latinoamérica'};
 let voices=[];
+const vname=v=>v.name.replace(/^(Microsoft|Google)\s*/,'').replace(/ - .*$/,'').replace(/\(.*?\)/g,'').replace(/\s+Online/,'').trim()||v.name;
+function region(v){const m=/^es[-_](\w+)/i.exec(v.lang);if(!/^es/i.test(v.lang))return 'Otros idiomas';return 'Español · '+(m?(REG[m[1].toUpperCase()]||m[1]):'general')}
 function loadVoices(){
   if(!synth){note(NOVOZ);return}
   const all=synth.getVoices();if(!all.length)return;
-  const es=all.filter(v=>/^es/i.test(v.lang));voices=(es.length?es:all).sort((a,b)=>score(b)-score(a));
-  const saved=ls.get('voz','');
-  $('#voice').innerHTML=voices.map((v,i)=>`<option value="${i}"${v.name===saved?' selected':''}>${esc(v.name.replace(/^(Microsoft|Google)\s*/,'').replace(/ - .*$/,'').replace(/\(.*?\)/g,'').trim()||v.name)} · ${esc(v.lang)}</option>`).join('');
-  if(!es.length)note('No hay voces en español instaladas en este equipo. En Windows: Configuración › Hora e idioma › Voz › Agregar voces › Español. En Edge tienes voces naturales en español sin instalar nada.');
+  const es=all.filter(v=>/^es/i.test(v.lang));
+  voices=($('#allv').checked||!es.length?all:es).slice().sort((a,b)=>(/^es/i.test(b.lang)-/^es/i.test(a.lang))||region(a).localeCompare(region(b))||score(b)-score(a));
+  const saved=ls.get('voz',''),best=voices.find(v=>v.name===saved)||[...voices].sort((a,b)=>score(b)-score(a))[0];
+  const groups={};voices.forEach(v=>(groups[region(v)]=groups[region(v)]||[]).push(v));
+  $('#voice').innerHTML=Object.entries(groups).map(([g,vs])=>`<optgroup label="${esc(g)}">`+vs.map(v=>`<option value="${esc(v.name)}"${v===best?' selected':''}>${esc(vname(v))}${/natural|neural|online|premium|enhanced/i.test(v.name)?' ★':''}</option>`).join('')+'</optgroup>').join('');
+  const regs=new Set(es.map(region)).size;
+  $('#vtip').textContent=`Hay ${es.length} ${es.length===1?'voz':'voces'} en español en este dispositivo (${regs} ${regs===1?'variante':'variantes'}). `+(/Android/i.test(navigator.userAgent)?'Para tener más voces en Android: Ajustes › Sistema › Idiomas › Salida de texto a voz › engranaje del motor de Google › Instalar datos de voz › Español. Allí cada idioma trae varias voces (hombre y mujer) que puedes elegir.':'Las marcadas con ★ suenan más naturales. En Windows, el navegador Edge trae las voces más naturales en español.');
+  if(!es.length)note('No hay voces en español instaladas. En Android: Ajustes › Sistema › Idiomas › Salida de texto a voz › Instalar datos de voz › Español.');
 }
 const score=v=>(/es[-_]ES/i.test(v.lang)?4:0)+(/natural|online|neural|premium|enhanced|mejorad/i.test(v.name)?3:0)+(/google/i.test(v.name)?1:0);
+const curVoice=()=>voices.find(v=>v.name===$('#voice').value);
+function utter(text){const u=new SpeechSynthesisUtterance(text),v=curVoice();u.lang=v?v.lang:'es-ES';try{if(v)u.voice=v}catch(e){}u.rate=rate;u.pitch=+$('#pitch').value;return u}
 function note(t){$('#note').textContent=t;$('#note').hidden=false}
 function speak(){
   if(!playing)return;
@@ -236,15 +303,13 @@ function speak(){
     if(ch>=book.chapters.length-1){stop();si=flat.length-1;mark();return}
     ch++;renderCh(0);
   }
-  mark();const t=++token,u=new SpeechSynthesisUtterance(flat[si]);
-  const v=voices[$('#voice').value];if(v){u.voice=v;u.lang=v.lang}else u.lang='es-ES';
-  u.rate=+$('#rate').value;
+  mark();const t=++token,u=utter(flat[si]);
   u.onend=()=>{if(t===token&&playing){si++;speak()}};
   u.onerror=e=>{if(t!==token||e.error==='interrupted'||e.error==='canceled')return;si++;setTimeout(speak,50)};
   u.onstart=()=>{started=true;clearTimeout(watch);$('#note').hidden=true};
   window._u=u;synth.speak(u);synth.resume&&synth.resume();
 }
-let started=false,watch=0;
+let started=false,watch=0,rate=1;
 const NOVOZ='No sale la voz. Sube el volumen multimedia, quita el modo silencio y comprueba que el teléfono tiene una voz en español (Ajustes › Sistema › Idiomas › Salida de texto a voz).';
 function play(){
   if(!book)return;
@@ -259,6 +324,44 @@ let cancelAt=0;
 function stop(){playing=false;token++;if(synth){synth.cancel();cancelAt=Date.now()}clearTimeout(watch);icon()}
 function icon(){$('#ppi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('#pp').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
 function go(fn){const was=playing;stop();fn();if(was)play()}
+let rTimer=0;
+function setRate(r,restart){
+  rate=Math.round(Math.min(3,Math.max(0.5,r))*20)/20;const txt=rate.toFixed(rate*10%1?2:1).replace('.',',')+'×';
+  $('#rv').textContent=txt;$('#rv2').textContent=txt;$('#rate').value=rate;ls.set('vel',rate);
+  document.querySelectorAll('#presets .btn').forEach(b=>b.classList.toggle('main',+b.dataset.r===rate));
+  if(restart&&playing){clearTimeout(rTimer);rTimer=setTimeout(()=>go(()=>{}),350)}
+}
+
+/* ---------- Búsqueda ---------- */
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let qTimer=0;
+function search(){
+  const q=norm($('#q').value.trim());if(q.length<2){$('#hits').innerHTML='';$('#cnt').textContent=q?'Escribe al menos 2 letras':'';return}
+  const out=[];let total=0;
+  book.chapters.forEach((c,ci)=>{let i=0;c.sents.forEach(ps=>ps.forEach(s=>{const k=norm(s).indexOf(q);if(k>=0){total++;if(out.length<200){const a=Math.max(0,k-60),b=Math.min(s.length,k+q.length+80);
+    out.push(`<button class="hit" data-c="${ci}" data-i="${i}"><small>${esc(c.title)}</small>${a?'…':''}${esc(s.slice(a,k))}<mark>${esc(s.slice(k,k+q.length))}</mark>${esc(s.slice(k+q.length,b))}${b<s.length?'…':''}</button>`)}}i++}))});
+  $('#cnt').textContent=total?`${total} ${total===1?'resultado':'resultados'}${total>200?' (se muestran los 200 primeros)':''}`:'No aparece en este libro';
+  $('#hits').innerHTML=out.join('');
+}
+$('#q').oninput=()=>{clearTimeout(qTimer);qTimer=setTimeout(search,200)};
+$('#hits').onclick=e=>{const h=e.target.closest('.hit');if(!h)return;go(()=>{if(+h.dataset.c!==ch){ch=+h.dataset.c;renderCh(+h.dataset.i)}else{si=+h.dataset.i;mark(true)}});if(innerWidth<760)toggleFind(false)};
+function toggleFind(on){const f=$('#find');f.hidden=on===undefined?!f.hidden:!on;$('#srch').classList.toggle('on',!f.hidden);if(!f.hidden){$('#q').focus();$('#q').select()}}
+$('#srch').onclick=()=>toggleFind();
+
+/* ---------- Tema y pantalla de lectura ---------- */
+const THEMES=['auto','light','dark'],TH_ICON={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'},TH_NAME={auto:'automático',light:'claro',dark:'oscuro'};
+function setTheme(t){
+  if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  $('#thi').innerHTML=TH_ICON[t];const l='Tema: '+TH_NAME[t]+' (pulsa para cambiar)';$('#theme').title=l;$('#theme').setAttribute('aria-label',l);ls.set('tema',t);
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#0d1340':'#1b2466';
+}
+$('#theme').onclick=()=>setTheme(THEMES[(THEMES.indexOf(ls.get('tema','auto'))+1)%3]);
+function setMax(on){
+  document.body.classList.toggle('max',on);ls.set('max',on);
+  try{if(on&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  setTimeout(()=>mark(true),100);
+}
+$('#maxb').onclick=()=>setMax(true);$('#exit').onclick=()=>setMax(false);
 
 /* ---------- Eventos ---------- */
 $('#pp').onclick=()=>playing?stop():play();
@@ -266,30 +369,43 @@ $('#ns').onclick=()=>go(()=>{si=Math.min(si+1,flat.length-1);mark(true)});
 $('#ps').onclick=()=>go(()=>{si=Math.max(si-1,0);mark(true)});
 $('#nch').onclick=()=>go(()=>{if(ch<book.chapters.length-1){ch++;renderCh(0)}});
 $('#pch').onclick=()=>go(()=>{if(si>2)si=0;else if(ch>0)ch--;renderCh(0)});
-$('#text').onclick=e=>{const s=e.target.closest('.s');if(s)go(()=>{si=+s.dataset.i;mark()})||(!playing&&play())};
+$('#text').onclick=e=>{const s=e.target.closest('.s');if(!s)return;const was=playing;go(()=>{si=+s.dataset.i;mark()});if(!was)play()};
 $('#chs').onclick=e=>{const b=e.target.closest('[data-c]');if(b){go(()=>{ch=+b.dataset.c;renderCh(0)});$('#side').classList.remove('open')}};
 $('#lib').onclick=async e=>{
   const d=e.target.closest('[data-del]');if(d){if(d.dataset.sure){await store('readwrite',s=>s.delete(d.dataset.del));renderLib()}else{d.dataset.sure=1;d.textContent='¿Quitar?'}return}
   const b=e.target.closest('[data-b]');if(!b)return;$('#side').classList.remove('open');
   if(b.dataset.b==='muestra')return openBook(SAMPLE);const r=await store('readonly',s=>s.get(b.dataset.b));if(r)load(r.data,false);
 };
-$('#rate').oninput=()=>{$('#rv').textContent=(+$('#rate').value).toFixed(1).replace('.',',')+'×';ls.set('vel',$('#rate').value)};
-$('#rate').onchange=()=>playing&&go(()=>{});
-$('#voice').onchange=()=>{ls.set('voz',(voices[$('#voice').value]||{}).name);playing&&go(()=>{})};
+$('#slow').onclick=()=>setRate(rate-0.1,true);$('#fast').onclick=()=>setRate(rate+0.1,true);
+$('#rate').oninput=()=>setRate(+$('#rate').value,true);
+$('#presets').innerHTML=[0.75,1,1.25,1.5,2].map(r=>`<button class="btn" data-r="${r}">${String(r).replace('.',',')}×</button>`).join('');
+$('#presets').onclick=e=>{const b=e.target.closest('[data-r]');if(b)setRate(+b.dataset.r,true)};
+$('#voice').onchange=()=>{ls.set('voz',$('#voice').value);playing&&go(()=>{})};
+$('#allv').onchange=()=>{ls.set('allv',$('#allv').checked);loadVoices()};
+$('#pitch').oninput=()=>ls.set('tono',$('#pitch').value);$('#pitch').onchange=()=>playing&&go(()=>{});
+$('#test').onclick=()=>{if(!synth)return note(NOVOZ);stop();setTimeout(()=>synth.speak(utter('Hola. Así sonará la lectura de tus libros con esta voz.')),150)};
+$('#reset').onclick=()=>{$('#pitch').value=1;ls.set('tono',1);setRate(1,true)};
 $('#timer').onchange=()=>{const v=$('#timer').value;timerEnd=+v?Date.now()+v*60000:0};
 $('#fs').oninput=()=>{document.documentElement.style.setProperty('--fs',$('#fs').value+'px');ls.set('fs',$('#fs').value)};
+$('#gear').onclick=()=>{$('#sheet').hidden=!$('#sheet').hidden;$('#gear').classList.toggle('on',!$('#sheet').hidden)};
 $('#tog').onclick=()=>$('#side').classList.toggle('open');
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('#pp').click()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('#find').hidden)toggleFind(false);else if(document.body.classList.contains('max'))setMax(false)}
+  if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();$('#pp').click()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();toggleFind(true)}
+});
 async function load(buf,save){
-  try{$('#note').hidden=true;const b=await parseEpub(buf);if(save)await store('readwrite',s=>s.put({id:b.id,title:b.title,author:b.author,data:buf,ts:Date.now()}));openBook(b)}
-  catch(err){note('No he podido abrir el libro: '+err.message+(/DRM|encrypt/i.test(err.message)?'':' Si el EPUB tiene DRM (protección de la tienda), no se puede leer aquí.'))}
+  try{$('#note').hidden=true;const b=await parseEpub(buf);if(save)await store('readwrite',s=>s.put({id:b.id,title:b.title,author:b.author,data:buf,ts:Date.now()}));openBook(b);if(!$('#find').hidden)search()}
+  catch(err){note('No he podido abrir el libro: '+err.message+' Si el EPUB tiene DRM (protección de la tienda), no se puede leer aquí.')}
 }
 const take=f=>f&&f.arrayBuffer().then(b=>load(b,true));
 $('#file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
 const dz=$('#drop');
 for(const t of [dz,$('#page')]){t.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});t.addEventListener('dragleave',()=>dz.classList.remove('over'));t.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');take(e.dataTransfer.files[0])})}
 
-$('#rate').value=ls.get('vel','1');$('#rate').oninput();$('#fs').value=ls.get('fs','19');$('#fs').oninput();
+setTheme(ls.get('tema','auto'));setRate(+ls.get('vel',1));$('#pitch').value=ls.get('tono',1);$('#allv').checked=ls.get('allv',false);
+$('#fs').value=ls.get('fs','19');$('#fs').oninput();if(ls.get('max',false))document.body.classList.add('max');
 if(synth){loadVoices();synth.addEventListener?synth.addEventListener('voiceschanged',loadVoices):synth.onvoiceschanged=loadVoices}else loadVoices();
 (async()=>{const last=ls.get('ultimo','');const r=last&&last!=='muestra'?await store('readonly',s=>s.get(last)):null;if(r)load(r.data,false);else openBook(SAMPLE)})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
