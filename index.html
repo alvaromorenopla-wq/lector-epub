@@ -163,6 +163,8 @@ body.max.idle .exit{opacity:0;pointer-events:none}
     <div class="f">Letra y lectura
       <div class="r"><span style="font-size:14px">A</span><input type="range" id="fs" min="15" max="30" value="19"><span style="font-size:22px">A</span></div>
       <label class="chk"><input type="checkbox" id="follow" checked> Seguir la voz por el texto</label>
+      <label class="chk"><input type="checkbox" id="wakeok" checked> No apagar la pantalla mientras lee</label>
+      <label class="chk"><input type="checkbox" id="bgok" checked> Seguir leyendo en segundo plano</label>
     </div>
     <div class="f">Apagar automáticamente
       <select id="timer"><option value="0">No</option><option value="15">Dentro de 15 min</option><option value="30">Dentro de 30 min</option><option value="60">Dentro de 1 hora</option><option value="cap">Al terminar el capítulo</option></select>
@@ -274,7 +276,7 @@ function renderCh(start){
   c.paras.forEach((p,pi)=>{h+=`<p class="${p.h?'hd':''}">`+c.sents[pi].map(s=>{flat.push(s);return `<span class="s" data-i="${flat.length-1}">${esc(s)}</span>`}).join(' ')+'</p>'});
   $('#text').innerHTML=`<h3>${esc(c.title)}</h3>`+h;
   document.querySelectorAll('#chs .ch').forEach((b,i)=>b.classList.toggle('on',i===ch));
-  $('#cht').textContent=c.title;si=Math.min(start||0,flat.length-1);mark(true);
+  $('#cht').textContent=c.title;media();si=Math.min(start||0,flat.length-1);mark(true);
 }
 function mark(jump){
   document.querySelector('.s.cur')?.classList.remove('cur');const el=document.querySelector(`.s[data-i="${si}"]`);
@@ -312,8 +314,8 @@ function speak(){
     if(ch>=book.chapters.length-1){stop();si=flat.length-1;mark();return}
     ch++;renderCh(0);
   }
-  mark();const t=++token,u=utter(flat[si]);
-  u.onend=()=>{if(t===token&&playing){si++;speak()}};
+  mark();lastAct=Date.now();const t=++token,u=utter(flat[si]);
+  u.onend=()=>{lastAct=Date.now();if(t===token&&playing){si++;speak()}};
   u.onerror=e=>{if(t!==token||e.error==='interrupted'||e.error==='canceled')return;si++;setTimeout(speak,50)};
   u.onstart=()=>{started=true;clearTimeout(watch);$('#note').hidden=true};
   window._u=u;synth.speak(u);synth.resume&&synth.resume();
@@ -325,13 +327,13 @@ function play(){
   if(!synth){note(NOVOZ);return}
   if(!voices.length)loadVoices();
   const busy=synth.speaking||synth.pending;if(busy)synth.cancel();
-  playing=true;icon();
+  playing=true;lastAct=Date.now();icon();
   clearTimeout(watch);watch=setTimeout(()=>{if(playing&&!started)note(NOVOZ)},4000);
   (busy||Date.now()-cancelAt<250)?setTimeout(speak,150):speak();
 }
 let cancelAt=0;
 function stop(){playing=false;token++;if(synth){synth.cancel();cancelAt=Date.now()}clearTimeout(watch);icon()}
-function icon(){wake();$('#ppi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('#pp').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
+function icon(){wake();playing?bgStart():bgStop();$('#ppi').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';$('#pp').setAttribute('aria-label',playing?'Pausa':'Reproducir')}
 function go(fn){const was=playing;stop();fn();if(was)play()}
 let rTimer=0;
 function setRate(r,restart){
@@ -383,6 +385,34 @@ function wake(){
 }
 $('#page').addEventListener('click',e=>{if(document.body.classList.contains('idle')){e.stopPropagation();e.preventDefault();wake()}},true);
 document.querySelector('.player').addEventListener('pointerdown',wake);$('#sheet').addEventListener('pointerdown',wake);
+
+
+/* ---------- Pantalla encendida y segundo plano ---------- */
+let wl=null,bgAudio=null,lastAct=0;
+function silentUrl(){const sr=8000,n=sr*10,b=new ArrayBuffer(44+n),d=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+  for(let i=0;i<n;i++)d.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+async function lockOn(){if(!$('#wakeok').checked||!navigator.wakeLock||document.visibilityState!=='visible'||wl)return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
+function lockOff(){try{wl&&wl.release()}catch(e){}wl=null}
+function bgStart(){
+  lockOn();
+  if($('#bgok').checked){try{if(!bgAudio){bgAudio=new Audio(silentUrl());bgAudio.loop=true}bgAudio.play().catch(()=>{})}catch(e){}}
+  media();
+}
+function bgStop(){lockOff();try{bgAudio&&bgAudio.pause()}catch(e){}media()}
+function media(){
+  if(!('mediaSession' in navigator)||!book)return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:book.chapters[ch].title,artist:book.title,album:book.author||'Lector EPUB',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'},{src:'icon-192.png',sizes:'192x192',type:'image/png'}]});
+    navigator.mediaSession.playbackState=playing?'playing':'paused'}catch(e){}
+}
+if('mediaSession' in navigator){const H={play:()=>{if(!playing)play()},pause:()=>{if(playing)stop()},stop:()=>{if(playing)stop()},previoustrack:()=>$('#ps').click(),nexttrack:()=>$('#ns').click(),seekbackward:()=>$('#ps').click(),seekforward:()=>$('#ns').click()};
+  for(const k in H){try{navigator.mediaSession.setActionHandler(k,H[k])}catch(e){}}}
+// Si Android corta la voz (pantalla bloqueada, otra app...), retoma desde la frase actual.
+setInterval(()=>{if(!playing||!synth)return;if(synth.paused)synth.resume();if(!synth.speaking&&!synth.pending&&Date.now()-lastAct>3000)speak()},1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing){lockOn();if(!synth.speaking&&!synth.pending)speak()}});
+$('#wakeok').onchange=()=>{ls.set('wakeok',$('#wakeok').checked);$('#wakeok').checked&&playing?lockOn():lockOff()};
+$('#bgok').onchange=()=>{ls.set('bgok',$('#bgok').checked);if(!$('#bgok').checked&&bgAudio)bgAudio.pause();else if(playing)bgStart()};
+$('#wakeok').checked=ls.get('wakeok',true);$('#bgok').checked=ls.get('bgok',true);
 
 /* ---------- Eventos ---------- */
 $('#pp').onclick=()=>playing?stop():play();
